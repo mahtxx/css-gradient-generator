@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSS Gradient Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#07070f;--surface:#0f0f1c;--surface2:#181828;--border:rgba(255,255,255,0.07);--text:#e4e4f0;--muted:#64648a}
+    html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+    .app{display:flex;height:100vh;overflow:hidden}
+    /* Left panel */
+    .panel{width:320px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+    .panel::-webkit-scrollbar{width:4px}
+    .panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:2px}
+    .panel-header{padding:1.25rem 1.25rem .75rem;border-bottom:1px solid var(--border)}
+    .logo{font-size:.95rem;font-weight:800;background:linear-gradient(135deg,#fff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.25rem}
+    .logo-sub{font-size:.72rem;color:var(--muted)}
+    .section{padding:1rem 1.25rem;border-bottom:1px solid var(--border)}
+    .section-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--muted);margin-bottom:.75rem}
+    .type-tabs{display:flex;background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+    .type-tab{flex:1;padding:6px;border:none;border-radius:6px;background:none;color:var(--muted);font-family:'Inter',sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;transition:all .15s}
+    .type-tab.active{background:rgba(124,58,237,.3);color:#a78bfa}
+    .ctrl-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+    .ctrl-label{font-size:.82rem;color:var(--text)}
+    .ctrl-val{font-weight:700;color:#a78bfa;font-family:'JetBrains Mono',monospace;font-size:.85rem}
+    input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:100px;background:var(--surface2);outline:none;cursor:pointer;margin-bottom:.5rem}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#3b82f6);cursor:pointer}
+    .stops-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+    .add-stop{background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.3);border-radius:6px;color:#a78bfa;font-family:'Inter',sans-serif;font-size:.72rem;font-weight:600;cursor:pointer;padding:3px 9px;transition:all .15s}
+    .add-stop:hover{background:rgba(124,58,237,.25)}
+    .stop-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border-radius:8px;padding:8px;margin-bottom:6px}
+    input[type=color]{-webkit-appearance:none;width:28px;height:28px;border:none;border-radius:50%;cursor:pointer;padding:0;background:none}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+    .stop-pos{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--muted);min-width:34px;text-align:right}
+    .stop-pos input[type=range]{width:80px;margin:0}
+    .del-stop{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;line-height:1;padding:2px 4px;border-radius:4px;transition:all .15s}
+    .del-stop:hover{color:#ef4444;background:rgba(239,68,68,.1)}
+    /* CSS output */
+    .css-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:.78rem;line-height:1.6;color:#86efac;word-break:break-all;cursor:pointer;transition:border-color .2s}
+    .css-box:hover{border-color:rgba(124,58,237,.4)}
+    .copy-btn{width:100%;margin-top:.75rem;padding:10px;border:none;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#3b82f6);color:#fff;font-family:'Inter',sans-serif;font-size:.88rem;font-weight:700;cursor:pointer;transition:all .2s}
+    .copy-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(124,58,237,.35)}
+    /* Preview */
+    .preview{flex:1;display:flex;flex-direction:column}
+    .preview-area{flex:1;transition:all .3s}
+    .preview-bar{display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;height:48px;background:var(--surface);border-top:1px solid var(--border);font-size:.75rem;color:var(--muted)}
+    .toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:1px solid rgba(124,58,237,.35);color:#a78bfa;padding:9px 20px;border-radius:100px;font-size:.82rem;font-weight:600;transition:transform .3s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:100;white-space:nowrap}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <div class="panel-header">
+      <div class="logo">◐ Gradient Generator</div>
+      <div class="logo-sub">Build beautiful CSS gradients visually</div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Type</div>
+      <div class="type-tabs">
+        <button class="type-tab active" data-type="linear">Linear</button>
+        <button class="type-tab" data-type="radial">Radial</button>
+        <button class="type-tab" data-type="conic">Conic</button>
+      </div>
+    </div>
+
+    <div class="section" id="angleSection">
+      <div class="ctrl-row">
+        <span class="ctrl-label">Angle</span>
+        <span class="ctrl-val" id="angleVal">135°</span>
+      </div>
+      <input type="range" id="angleSlider" min="0" max="360" value="135">
+    </div>
+
+    <div class="section">
+      <div class="stops-label">
+        <span class="section-label" style="margin:0">Color Stops</span>
+        <button class="add-stop" id="addStop">+ Add Stop</button>
+      </div>
+      <div id="stopsList"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">CSS Output</div>
+      <div class="css-box" id="cssBox" onclick="copyCSS()"></div>
+      <button class="copy-btn" onclick="copyCSS()">Copy CSS</button>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="preview-area" id="previewArea"></div>
+    <div class="preview-bar">
+      <span>Click on the CSS box or button to copy</span>
+      <span id="gradientSummary"></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+  let gradType='linear',angle=135;
+  let stops=[{color:'#7c3aed',pos:0},{color:'#3b82f6',pos:50},{color:'#06b6d4',pos:100}];
+
+  document.querySelectorAll('.type-tab').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.type-tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');gradType=btn.dataset.type;
+      document.getElementById('angleSection').style.display=gradType==='radial'?'none':'block';
+      render();
+    });
+  });
+
+  document.getElementById('angleSlider').addEventListener('input',e=>{
+    angle=+e.target.value;document.getElementById('angleVal').textContent=angle+'°';render();
+  });
+
+  document.getElementById('addStop').addEventListener('click',()=>{
+    stops.push({color:'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0'),pos:Math.round(stops.length/(stops.length)*100/2)});
+    stops.sort((a,b)=>a.pos-b.pos);renderStops();render();
+  });
+
+  function renderStops(){
+    const list=document.getElementById('stopsList');
+    list.innerHTML=stops.map((s,i)=>`
+      <div class="stop-item">
+        <input type="color" value="${s.color}" onchange="stops[${i}].color=this.value;render()">
+        <input type="range" style="flex:1;margin:0" min="0" max="100" value="${s.pos}" oninput="stops[${i}].pos=+this.value;document.getElementById('spos${i}').textContent=this.value+'%';render()">
+        <span id="spos${i}" class="stop-pos">${s.pos}%</span>
+        ${stops.length>2?`<button class="del-stop" onclick="stops.splice(${i},1);renderStops();render()">×</button>`:''}
+      </div>`).join('');
+  }
+
+  function buildGradient(){
+    const stopsStr=stops.map(s=>`${s.color} ${s.pos}%`).join(', ');
+    if(gradType==='linear')return`linear-gradient(${angle}deg, ${stopsStr})`;
+    if(gradType==='radial')return`radial-gradient(circle, ${stopsStr})`;
+    return`conic-gradient(from ${angle}deg, ${stopsStr})`;
+  }
+
+  function render(){
+    const g=buildGradient();
+    document.getElementById('previewArea').style.background=g;
+    const css=`background: ${g};`;
+    document.getElementById('cssBox').textContent=css;
+    document.getElementById('gradientSummary').textContent=`${stops.length} stops · ${gradType}`;
+  }
+
+  function copyCSS(){
+    navigator.clipboard.writeText(`background: ${buildGradient()};`).then(()=>{
+      const el=document.getElementById('toast');el.textContent='CSS copied!';el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2000);
+    });
+  }
+
+  renderStops();render();
+</script>
+</body>
+</html>
